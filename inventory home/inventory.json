@@ -1,0 +1,9 @@
+[
+    {
+        "name": "Banana",
+        "category": "Fruit",
+        "quantity": 5,
+        "unit": "each",
+        "minimum": 2
+    }
+]
