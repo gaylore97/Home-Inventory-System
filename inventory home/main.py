@@ -1,27 +1,57 @@
 import json
-import os
+from pathlib import Path
 
-DATA_FILE = "inventory.json"
+
+DATA_FILE = Path(__file__).with_name("inventory.json")
 
 
 def load_inventory():
-    if not os.path.exists(DATA_FILE):
-        return[]
-    
-    with open(DATA_FILE, "r") as file:
-        return json.load(file)
+    try:
+        with DATA_FILE.open("r", encoding="utf-8") as file:
+            inventory = json.load(file)
+    except FileNotFoundError:
+        return []
+    except json.JSONDecodeError as error:
+        raise SystemExit(
+            f"{DATA_FILE} contains invalid JSON "
+            f"(line {error.lineno}, column {error.colno}). "
+            "Fix the file or restore a backup before running the program again."
+        )
+    except OSError as error:
+        raise SystemExit(f"Could not read {DATA_FILE}: {error}")
+
+    if not isinstance(inventory, list):
+        raise SystemExit(f"{DATA_FILE} should contain a JSON list.")
+
+    return inventory
     
 def save_inventory(inventory):
-    with open(DATA_FILE, "w") as file:
+    with DATA_FILE.open("w", encoding="utf-8") as file:
         json.dump(inventory, file, indent=4)
 
 
 def add_item(inventory):
     name = input("Item name: ").strip()
     category = input("Category: ").strip()
-    quantity = int(input("Quantity: "))
+    while True:
+        try:
+            quantity = int(input("Quantity: "))
+            if quantity < 0:
+                print("Quantity cannot be negative. Please enter a valid number.")
+                continue
+            break
+        except ValueError:
+            print("Invalid input. Please enter a valid number.")
     unit = input("Unit (count, boxes, bottles, lbs, etc.): ").strip()
-    minimum = int(input("Minimum quantity before restock: "))
+    while True:
+        try:
+            minimum = int(input("Minimum quantity before restock: "))
+            if minimum < 0:
+                print("Minimum quantity cannot be negative. Please enter a valid number.")
+                continue
+            break
+        except ValueError:
+            print("Invalid input. Please enter a valid number.")
 
     item = {
         "name": name,
@@ -31,7 +61,7 @@ def add_item(inventory):
         "minimum": minimum
     }
 
-    inventory.appent(item)
+    inventory.append(item)
     save_inventory(inventory)
     print(f"{name} added successfully.")
 
@@ -75,9 +105,17 @@ def update_quantity(inventory):
     for item in inventory:
         if item["name"].lower() == name:
             print(f"Current quantity: {item['quantity']} {item['unit']}")
-            item["quantity"] = int(input("New quantity: "))
+            while True:
+                try:
+                    item["quantity"] = int(input("New Quantity: "))
+                    if item["quantity"] < 0:
+                        print("Quantity cannot be negative. Please enter a valid number.")
+                        continue
+                    break
+                except ValueError:
+                    print("Invalid input. Please enter a valid number.")
             save_inventory(inventory)
-            print(f"{item['name']} updated seccessfully.")
+            print(f"{item['name']} updated successfully.")
             return
     
     print("Item not found.")
@@ -86,7 +124,7 @@ def main():
     inventory = load_inventory()
 
     while True:
-        print("\nHone Inventory App")
+        print("\nHome Inventory App")
         print("1. Add item")
         print("2. View inventory")
         print("3. Update quantity")
